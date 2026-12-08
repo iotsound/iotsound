@@ -11,6 +11,9 @@ volumes:
 # - multiroom-server / multiroom-client (./core/multiroom/*): multi-room sync
 # - airplay (./plugins/airplay)
 # - hostname (./core/hostname)
+#
+# Update strategy kill-then-download: stop old containers before downloading
+# new images, otherwise the Zero runs out of memory during updates.
 
 services:
   # Core services
@@ -19,6 +22,7 @@ services:
     privileged: true
     labels:
       io.balena.features.dbus: 1
+      io.balena.update.strategy: kill-then-download
     ports:
       - 4317:4317
 
@@ -30,6 +34,7 @@ services:
     labels:
       io.balena.features.balena-api: "1"
       io.balena.features.supervisor-api: 1
+      io.balena.update.strategy: kill-then-download
     environment:
       # Default without multiroom services; a device/fleet variable SOUND_MODE overrides this
       SOUND_MODE: STANDALONE
@@ -43,6 +48,8 @@ services:
     network_mode: host
     volumes:
       - spotifycache:/var/cache/raspotify
+    labels:
+      io.balena.update.strategy: kill-then-download
 
   bluetooth:
     build: ./plugins/bluetooth
@@ -52,3 +59,4 @@ services:
       - NET_ADMIN
     labels:
       io.balena.features.dbus: 1
+      io.balena.update.strategy: kill-then-download
