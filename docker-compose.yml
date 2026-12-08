@@ -3,10 +3,17 @@ version: "2"
 volumes:
   spotifycache:
 
+# Slim setup for Raspberry Pi Zero 2 W (512 MB RAM): every device plays on its own
+# (STANDALONE). The full stack (multiroom, AirPlay, hostname) does not fit into
+# memory on a Zero 2 W and makes the device swap until the balena supervisor hangs.
+#
+# Removed services, re-add them from git history if needed:
+# - multiroom-server / multiroom-client (./core/multiroom/*): multi-room sync
+# - airplay (./plugins/airplay)
+# - hostname (./core/hostname)
+
 services:
   # Core services
-  # -- Required for a fully featured installation of IoTSound
-  # -- Mutiroom services can be removed if not using multiroom mode
   audio:
     build: ./core/audio
     privileged: true
@@ -23,39 +30,12 @@ services:
     labels:
       io.balena.features.balena-api: "1"
       io.balena.features.supervisor-api: 1
-
-  multiroom-server:
-    build: ./core/multiroom/server
-    restart: on-failure
-    ports:
-      - 1704:1704
-      - 1705:1705
-      - 1780:1780
-
-  multiroom-client:
-    build: ./core/multiroom/client
-    restart: on-failure
+    environment:
+      # Default without multiroom services; a device/fleet variable SOUND_MODE overrides this
+      SOUND_MODE: STANDALONE
 
   # Plugins
-  # -- Additional plugins can be added.
-  # -- Remove unwanted plugins as needed
-  bluetooth:
-    build: ./plugins/bluetooth
-    restart: on-failure
-    network_mode: host
-    cap_add:
-      - NET_ADMIN
-    labels:
-      io.balena.features.dbus: 1
-
-  airplay:
-    build: ./plugins/airplay
-    restart: on-failure
-    network_mode: host
-    privileged: true
-    labels:
-      io.balena.features.dbus: 1
-
+  # -- Disable at runtime with SOUND_DISABLE_SPOTIFY / SOUND_DISABLE_BLUETOOTH
   spotify:
     build: ./plugins/spotify
     restart: on-failure
@@ -64,11 +44,11 @@ services:
     volumes:
       - spotifycache:/var/cache/raspotify
 
-  # https://github.com/balenablocks/hostname
-  hostname:
-    build: ./core/hostname
-    restart: no
+  bluetooth:
+    build: ./plugins/bluetooth
+    restart: on-failure
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
     labels:
-      io.balena.features.supervisor-api: 1
-    environment:
-      SET_HOSTNAME: balena
+      io.balena.features.dbus: 1
