@@ -1,4 +1,49 @@
-FROM andrewn/librespot:0.4.2-pulseaudio
+# librespot is built from source, pinned to an upstream release.
+# The previously used prebuilt image (andrewn/librespot:0.4.2-pulseaudio) ships
+# librespot 0.4.2, the last release based on Spotify's old API.
+#
+# Note: compiling Rust needs more memory than a Pi Zero 2 W (512 MB) has.
+# Build with balenaCloud builders (`balena push`), not with a local build on the device.
+
+# ---- Build stage ----
+FROM balenalib/%%BALENA_ARCH%%-debian:bookworm-build AS build
+
+ARG BALENA_ARCH=%%BALENA_ARCH%%
+ARG LIBRESPOT_VERSION=0.8.0
+# MSRV of librespot 0.8.0 is Rust 1.85
+ARG RUST_VERSION=1.85.0
+
+RUN install_packages libpulse-dev libssl-dev pkg-config ca-certificates curl
+
+# Pick the Rust host triple explicitly, so rustup does not guess wrong
+# when building for armv6 (Pi 1 / Zero) on an armv7/aarch64 builder.
+RUN case "$BALENA_ARCH" in \
+      rpi)     RUST_HOST=arm-unknown-linux-gnueabihf ;; \
+      armv7hf) RUST_HOST=armv7-unknown-linux-gnueabihf ;; \
+      aarch64) RUST_HOST=aarch64-unknown-linux-gnu ;; \
+      amd64)   RUST_HOST=x86_64-unknown-linux-gnu ;; \
+      *) echo "Unsupported arch: $BALENA_ARCH" && exit 1 ;; \
+    esac \
+    && curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal \
+         --default-host "$RUST_HOST" --default-toolchain "$RUST_VERSION"
+
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+# Features: PulseAudio backend (audio goes through the audio block),
+# pure-Rust mDNS for Spotify Connect discovery (zeroconf), OpenSSL for TLS.
+RUN cargo install librespot \
+      --version "$LIBRESPOT_VERSION" \
+      --locked \
+      --no-default-features \
+      --features "native-tls pulseaudio-backend with-libmdns" \
+      --root /usr/local
+
+# ---- Runtime stage ----
+FROM balenalib/%%BALENA_ARCH%%-debian:bookworm
+
+RUN install_packages libpulse0 libssl3 ca-certificates
+
+COPY --from=build /usr/local/bin/librespot /usr/bin/librespot
 
 ENV PULSE_SERVER=tcp:localhost:4317
 

@@ -8,6 +8,7 @@ IoTSound has been developed and tested to work on the following devices:
 | --------------------------------------------- | ------------ | ------------------------------ | ------------------------------ | -------------------------------------------- |
 | Raspberry Pi (v1 / Zero / Zero W)<sup>1</sup> | `STANDALONE` | ✔                              | ✘ <sup>2</sup>                 | ✔                                            |
 | Raspberry Pi 2                                | `STANDALONE` | ✔                              | ✘ <sup>2</sup>                 | ✔                                            |
+| Raspberry Pi Zero 2 W (64 bit)<sup>1</sup>     | `MULTI_ROOM` | ✔                              | ✔                              | ✔                                            |
 | Raspberry Pi 3 <sup>3</sup>                   | `MULTI_ROOM` | ✔                              | ✔ <sup>4</sup>                 | ✔                                            |
 | Raspberry Pi 4 <sup>3</sup>                   | `MULTI_ROOM` | ✔                              | ✔                              | ✔                                            |
 | Intel NUC                                     | `MULTI_ROOM` | ✔                              | ✔                              | ✔                                            |

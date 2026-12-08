@@ -26,6 +26,7 @@ data:
     - raspberry-pi2
     - raspberrypi3
     - raspberrypi4-64
+    - raspberrypi0-2w-64
     - fincm3
     - intel-nuc
 version: 3.11.0

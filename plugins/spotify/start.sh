@@ -17,12 +17,20 @@ if [[ -z ${SOUND_SPOTIFY_DISABLE_NORMALISATION+x} ]]; then
     --enable-volume-normalisation
 fi
 
-# SOUND_SPOTIFY_USERNAME: Login username for Spotify
-# SOUND_SPOTIFY_PASSWORD: Login password for Spotify
-if [[ -n "$SOUND_SPOTIFY_USERNAME" ]] && [[ -n "$SOUND_SPOTIFY_PASSWORD" ]]; then
+# SOUND_SPOTIFY_USERNAME: Spotify username whose cached credentials should be used
+# Spotify no longer supports password login (librespot >= 0.5), so the device
+# authenticates via zeroconf (Spotify Connect) the first time a client connects.
+# Those credentials are cached in /var/cache/raspotify (persistent volume) and
+# reused on later starts when SOUND_SPOTIFY_USERNAME matches.
+if [[ -n "$SOUND_SPOTIFY_USERNAME" ]]; then
   set -- "$@" \
-    --username "$SOUND_SPOTIFY_USERNAME" \
-    --password "$SOUND_SPOTIFY_PASSWORD"
+    --username "$SOUND_SPOTIFY_USERNAME"
+fi
+
+# SOUND_SPOTIFY_PASSWORD: no longer supported, kept only to warn existing setups
+if [[ -n "$SOUND_SPOTIFY_PASSWORD" ]]; then
+  echo "WARNING: SOUND_SPOTIFY_PASSWORD is ignored. Spotify no longer supports password login;"
+  echo "         connect once from a Spotify app on the same network (zeroconf) instead."
 fi
 
 # SOUND_SPOTIFY_ENABLE_CACHE: Enable Spotify audio cache
@@ -35,7 +43,7 @@ fi
 # We use set/$@ because librespot for some reason does not like env vars and quote escapes
 echo "Starting Spotify plugin..."
 echo "Device name: $SOUND_DEVICE_NAME"
-[[ -n "$SOUND_SPOTIFY_USERNAME" ]] && [[ -n "$SOUND_SPOTIFY_PASSWORD" ]] && echo "Using provided credentials for Spotify login."
+[[ -n "$SOUND_SPOTIFY_USERNAME" ]] && echo "Using cached credentials for Spotify user (if available)."
 [[ -n ${SOUND_SPOTIFY_DISABLE_NORMALISATION+x} ]] && echo "Volume normalization disabled."
 [[ -n ${SOUND_SPOTIFY_ENABLE_CACHE+x} ]] && echo "Spotify audio cache enabled."
 
